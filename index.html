@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Sophia, will you be my valentine?</title>
+
+  <style>
+    :root{
+      --bg1:#fff0f3;
+      --bg2:#ffe5ec;
+      --text:#2b2b2b;
+      --yes:#22c55e;
+      --no:#ef4444;
+      --accent:#e11d48;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: radial-gradient(900px 600px at 30% 10%, var(--bg2), transparent 60%),
+                  radial-gradient(800px 500px at 80% 30%, #ffd1dc, transparent 55%),
+                  var(--bg1);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      color:var(--text);
+      padding:24px;
+    }
+    .card{
+      width:min(720px, 100%);
+      background: rgba(255,255,255,.78);
+      border:1px solid rgba(0,0,0,.08);
+      border-radius:24px;
+      padding:28px 22px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.08);
+      text-align:center;
+      backdrop-filter: blur(8px);
+    }
+    h1{
+      margin:0 0 18px;
+      font-size: clamp(26px, 4vw, 42px);
+      letter-spacing:-0.02em;
+    }
+
+    /* Big heart (SVG) */
+    .heart{
+      width:min(260px, 60vw);
+      margin: 6px auto 22px;
+      display:block;
+      filter: drop-shadow(0 10px 18px rgba(220, 38, 38, .25));
+      user-select:none;
+      -webkit-user-drag:none;
+    }
+
+    .btn-row{
+      display:flex;
+      gap:14px;
+      justify-content:center;
+      flex-wrap:wrap;
+      margin-top:8px;
+    }
+
+    button{
+      border:none;
+      border-radius:18px;
+      padding:14px 22px;
+      font-size:18px;
+      font-weight:800;
+      cursor:pointer;
+      transition: transform .12s ease, filter .12s ease;
+      color:white;
+      min-width: 140px;
+    }
+    button:active{ transform: scale(.98); }
+
+    #yesBtn{ background: var(--yes); }
+    #noBtn{ background: var(--no); }
+
+    /* After-Yes panel */
+    .panel{
+      margin-top:18px;
+      border:1px solid rgba(0,0,0,.08);
+      background: rgba(255,255,255,.70);
+      border-radius:20px;
+      padding:16px;
+    }
+    .photo{
+      width:100%;
+      max-width: 520px;
+      border-radius:18px;
+      margin: 10px auto 12px;
+      display:block;
+      border:1px solid rgba(0,0,0,.10);
+      box-shadow: 0 12px 30px rgba(0,0,0,.10);
+    }
+    .question{
+      font-size:22px;
+      font-weight:900;
+      margin: 6px 0 10px;
+      color: var(--accent);
+      letter-spacing: -0.01em;
+    }
+    .sub{
+      margin: 0 0 10px;
+      font-weight:650;
+    }
+    .hidden{ display:none; }
+    .final{
+      margin-top:10px;
+      font-size:18px;
+      font-weight:800;
+    }
+
+    /* Smaller time buttons */
+    .time-btn{
+      min-width: 120px;
+      padding: 12px 18px;
+      font-size: 17px;
+      border-radius: 16px;
+    }
+    .time6{ background:#111827; }
+    .time7{ background:#4f46e5; }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <h1>Sophia will you be my valentine</h1>
+
+    <svg class="heart" viewBox="0 0 512 512" aria-label="Red heart" role="img">
+      <path fill="#e11d48" d="M256 448s-40-25-88-70C120 334 64 278 64 208 64 146.1 114.1 96 176 96c35.3 0 68.9 16.7 90 43.1C287.1 112.7 320.7 96 356 96c61.9 0 112 50.1 112 112 0 70-56 126-104 170-48 45-108 70-108 70z"/>
+    </svg>
+
+    <div class="btn-row" id="buttons">
+      <button id="yesBtn" type="button">Yes</button>
+      <button id="noBtn" type="button">No</button>
+    </div>
+
+    <!-- Reveals after she clicks Yes -->
+    <section class="panel hidden" id="afterYes" aria-live="polite">
+      <div class="question">YAYYY 💖</div>
+      <p class="sub">Dinner at 6 or 7?</p>
+
+      <!-- Put your photo file in the same folder as index.html and name it us.jpg -->
+      <img class="photo" src="us.jpg" alt="Us" />
+
+      <div class="btn-row">
+        <button class="time-btn time6" id="sixBtn" type="button">6</button>
+        <button class="time-btn time7" id="sevenBtn" type="button">7</button>
+      </div>
+
+      <div class="final hidden" id="finalMsg"></div>
+    </section>
+  </main>
+
+  <script>
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn  = document.getElementById("noBtn");
+
+    const buttons = document.getElementById("buttons");
+    const afterYes = document.getElementById("afterYes");
+    const finalMsg = document.getElementById("finalMsg");
+
+    const sixBtn = document.getElementById("sixBtn");
+    const sevenBtn = document.getElementById("sevenBtn");
+
+    // Button scaling for "No"
+    let yesScale = 1;
+    let noScale  = 1;
+
+    const YES_GROW = 0.18;   // 18% bigger each time
+    const NO_SHRINK = 0.12;  // 12% smaller each time
+    const NO_MIN = 0.25;     // minimum 25% size
+
+    function applyScales() {
+      yesBtn.style.transform = `scale(${yesScale})`;
+      noBtn.style.transform  = `scale(${noScale})`;
+    }
+
+    noBtn.addEventListener("click", () => {
+      yesScale += YES_GROW;
+      noScale = Math.max(NO_MIN, noScale - NO_SHRINK);
+      applyScales();
+
+      const phrases = [
+        "No",
+        "Are you sure?",
+        "Think again 😳",
+        "Come onnnn",
+        "Please? 🥺",
+        "Last chance…",
+        "Okay but… really?",
+        "You’re making it hard to say no 😅"
+      ];
+      const idx = Math.min(phrases.length - 1, Math.floor((yesScale - 1) / YES_GROW));
+      noBtn.textContent = phrases[idx];
+    });
+
+    yesBtn.addEventListener("click", () => {
+      buttons.classList.add("hidden");
+      afterYes.classList.remove("hidden");
+      // Optional: scroll nicely on mobile
+      afterYes.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    function pickTime(time) {
+      finalMsg.classList.remove("hidden");
+      finalMsg.textContent = `Perfect 😄 Dinner at ${time}!`;
+      // lock choices after selection
+      sixBtn.disabled = true;
+      sevenBtn.disabled = true;
+      sixBtn.style.filter = "grayscale(20%)";
+      sevenBtn.style.filter = "grayscale(20%)";
+    }
+
+    sixBtn.addEventListener("click", () => pickTime("6"));
+    sevenBtn.addEventListener("click", () => pickTime("7"));
+
+    applyScales();
+  </script>
+</body>
+</html>
